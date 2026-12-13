@@ -257,6 +257,9 @@ def build_segment_graph(
     dist_mat.fill_diagonal_(float('inf'))
 
     k_actual = min(k_neighbors, n_seg - 1)
+    if k_actual <= 0:  # single segment (global baseline): no edges
+        return (torch.zeros((n_seg, 1), dtype=torch.long, device=device),
+                torch.zeros((n_seg, 1), device=device))
     topk_dist, topk_idx = torch.topk(dist_mat, k=k_actual, dim=1, largest=False)
 
     if tau is None:

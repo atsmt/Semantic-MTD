@@ -1,0 +1,14 @@
+{
+    "_base": "nyu_base.json",
+    "_comment": "B1: original MTD superpixels (tune scale on the train split)",
+    "algorithm": {
+        "segmentation": {
+            "method": "felzenszwalb",
+            "felzenszwalb": {
+                "scale": 300,
+                "sigma": 0.5,
+                "min_size": 200
+            }
+        }
+    }
+}

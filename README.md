@@ -158,6 +158,45 @@ Example — switch to fast-slic in `demo.json`:
 
 ---
 
+## Semantic-MTD extension (this fork)
+
+Replaces / augments the superpixel segment set of segment-wise recovery with
+semantic segments. See **[PLAN.md](PLAN.md)** for motivation and the experiment design.
+
+New segmentation backends (`algorithm.segmentation.method`):
+
+| `method` | Description |
+|---|---|
+| `mask2former` | Level 1 — Mask2Former panoptic (HF `transformers`), void-filled, split into connected components, small regions merged. Raw predictions cached in `cache_dir`. |
+| `semantic_hybrid` | Level 2 — `mode: intersect` (semantic ∩ superpixels) or `mode: adaptive` (split oversized / deep-ranged semantic segments with SLIC inside the mask) |
+| `label_map` | Oracle — ground-truth panoptic labels from the dataset |
+| `global` | One segment = global least-squares baseline |
+| `slic` | scikit-image SLIC (portable alternative to `fast_slic`) |
+
+### NYUv2 evaluation
+
+Each `src/configs/nyu_*.json` holds only its `segmentation` block and inherits everything
+else from `nyu_base.json` (`"_base"` key, deep-merged by `utils/config.py`).
+
+```bash
+# 1. data: put nyu_depth_v2_labeled.mat and splits.mat in data/nyuv2/raw/
+python scripts/prepare_nyuv2.py
+# 2. one run (seed protocols: n500 | mtd | np<percent>)
+cd src
+python run_eval.py --config configs/nyu_felzenszwalb.json --protocol n500
+# 3. full matrix, NP sweep, summary table + paired Wilcoxon tests
+python ../scripts/run_matrix.py --sweep
+python ../scripts/summarize_runs.py --baseline nyu_felzenszwalb_n500
+# 4. figures
+python ../scripts/viz_segments.py --names 0000 --configs nyu_felzenszwalb nyu_m2f_ade nyu_hybrid_adaptive
+python ../scripts/plot_segment_fits.py --name 0000 --configs nyu_felzenszwalb nyu_m2f_ade
+```
+
+Metrics: MAE, RMSE, AbsRel, SqRel, SIlog, δ1–δ3 (Eigen crop on NYUv2).
+Tests: `python -m pytest tests`.
+
+---
+
 ## Citation
 
 If you find this work useful, please cite:

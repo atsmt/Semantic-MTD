@@ -10,6 +10,12 @@ Pillow
 scikit-image
 scikit-learn
 
+# Semantic-MTD (semantic segment sets, NYUv2, tests)
+transformers        # Mask2Former / OneFormer via Hugging Face
+scipy
+h5py                # only for scripts/prepare_nyuv2.py
+pytest
+
 # Optional superpixel backends (install only if used in config)
 fast_slic
 opencv-contrib-python

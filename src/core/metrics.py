@@ -1,8 +1,15 @@
-"""Depth-completion evaluation metrics (MAE only)."""
+"""Depth evaluation metrics (MTD paper §4.1).
+
+MAE, RMSE (metres), AbsRel, SqRel, SIlog (×100, as in KITTI), δ1/δ2/δ3
+(fraction with max(pred/gt, gt/pred) < 1.25^i).
+"""
 
 import numpy as np
 import torch
-from sklearn.metrics import mean_absolute_error
+
+METRIC_NAMES = ['mae', 'rmse', 'absrel', 'sqrel', 'silog', 'delta1', 'delta2', 'delta3']
+LOWER_IS_BETTER = {'mae': True, 'rmse': True, 'absrel': True, 'sqrel': True,
+                   'silog': True, 'delta1': False, 'delta2': False, 'delta3': False}
 
 
 def calculate_depth_error(
@@ -10,13 +17,12 @@ def calculate_depth_error(
     gt_depth,
     min_depth: float = 1e-3,
     max_depth: float = 80.0,
+    mask=None,
 ) -> dict:
-    """Compute MAE against ground-truth depth.
+    """Compute depth metrics on pixels where ``gt_depth > 0`` (and *mask*, if given).
 
-    Only pixels where *gt_depth* > 0 are evaluated.
-
-    Returns:
-        ``{'mae': <float>}`` — mean absolute error in metres.
+    Predictions and GT are clipped to ``[min_depth, max_depth]``.
+    Returns a dict with every key of :data:`METRIC_NAMES` plus ``n`` (pixel count).
     """
     if isinstance(estimated_depth, torch.Tensor):
         estimated_depth = estimated_depth.cpu().numpy()
@@ -24,19 +30,38 @@ def calculate_depth_error(
         gt_depth = gt_depth.cpu().numpy()
 
     valid = gt_depth > 0
-    pred  = np.clip(estimated_depth[valid].astype(np.float64), min_depth, max_depth)
-    tgt   = np.clip(gt_depth[valid].astype(np.float64),        min_depth, max_depth)
+    if mask is not None:
+        valid &= mask
+    if not valid.any():
+        return {k: float('nan') for k in METRIC_NAMES} | {'n': 0}
 
-    mae = mean_absolute_error(tgt, pred)
-    return {'mae': mae}
+    pred = np.clip(estimated_depth[valid].astype(np.float64), min_depth, max_depth)
+    tgt  = np.clip(gt_depth[valid].astype(np.float64),        min_depth, max_depth)
+
+    diff  = pred - tgt
+    ratio = np.maximum(pred / tgt, tgt / pred)
+    log_d = np.log(pred) - np.log(tgt)
+    return {
+        'mae':    float(np.mean(np.abs(diff))),
+        'rmse':   float(np.sqrt(np.mean(diff ** 2))),
+        'absrel': float(np.mean(np.abs(diff) / tgt)),
+        'sqrel':  float(np.mean(diff ** 2 / tgt)),
+        'silog':  float(np.sqrt(max(np.mean(log_d ** 2) - np.mean(log_d) ** 2, 0.0)) * 100),
+        'delta1': float(np.mean(ratio < 1.25)),
+        'delta2': float(np.mean(ratio < 1.25 ** 2)),
+        'delta3': float(np.mean(ratio < 1.25 ** 3)),
+        'n':      int(valid.sum()),
+    }
 
 
-METRIC_NAMES = ['mae']
+def mean_metrics(errors: list) -> dict:
+    """Per-image average of each metric (standard protocol), NaNs ignored."""
+    return {k: float(np.nanmean([e[k] for e in errors])) for k in METRIC_NAMES if errors and k in errors[0]}
 
 
 def print_metrics(errors: list, prefix: str = ""):
-    """Print mean MAE over a list of per-image error dicts."""
-    mean_mae = np.mean([e['mae'] for e in errors])
+    """Print the mean of every metric over a list of per-image error dicts."""
+    m = mean_metrics(errors)
     label = f"{prefix}: " if prefix else ""
-    print(f"{label}MAE = {mean_mae:.6f}")
-    return {'mae': mean_mae}
+    print(label + "  ".join(f"{k.upper()}={v:.4f}" for k, v in m.items()))
+    return m

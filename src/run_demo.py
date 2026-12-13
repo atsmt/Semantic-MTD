@@ -61,7 +61,7 @@ from core.segment import (
 from datasets.demo import load_demo_sample
 from depth_anything_v2.dpt import DepthAnythingV2
 
-from core.superpixels import compute_superpixels
+from core.superpixels import compute_segments
 
 
 MODEL_CONFIGS = {
@@ -85,6 +85,7 @@ def run_pipeline(
     rbf:          RecursiveBilateralFilter,
     device:       str,
     input_size:   int = 518,
+    seg_key:      str = None,
 ) -> np.ndarray:
     """Full depth-completion pipeline (shared logic with run_kitti.py).
 
@@ -119,7 +120,9 @@ def run_pipeline(
     # ------------------------------------------------------------------
     # 2. Segmentation
     # ------------------------------------------------------------------
-    seg_np = compute_superpixels(rgb, seg_c)
+    seg_np = compute_segments(
+        rgb, seg_c, key=seg_key, depth_rel=depth_rel,
+    )
 
     # ------------------------------------------------------------------
     # 3. Per-segment affine fit  [switch: segment_backend]
@@ -365,6 +368,7 @@ def main():
     result = run_pipeline(
         rgb, sparse_depth, cfg_alg, model, rbf, device,
         input_size=cfg_model.get('input_size', 518),
+        seg_key=cfg_data['image_path'],
     )
 
     # ------------------------------------------------------------------

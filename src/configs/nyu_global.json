@@ -1,0 +1,9 @@
+{
+    "_base": "nyu_base.json",
+    "_comment": "B0: one segment = global least squares",
+    "algorithm": {
+        "segmentation": {
+            "method": "global"
+        }
+    }
+}

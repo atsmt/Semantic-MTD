@@ -1,0 +1,42 @@
+{
+    "_comment": "Shared NYUv2 settings: DAv2-L, test split, 500 seeds, Eigen crop, MTD back end (a/b propagation, no DADP). Method configs add only algorithm.segmentation.",
+    "model": {
+        "encoder": "vitl",
+        "checkpoint": "checkpoints/depth_anything_v2_vitl.pth",
+        "input_size": 518
+    },
+    "dataset": {
+        "type": "nyuv2",
+        "root": "data/nyuv2",
+        "split": "test",
+        "protocol": "n500",
+        "eigen_crop": true
+    },
+    "algorithm": {
+        "min_depth": 0.1,
+        "max_depth": 10.0,
+        "segment_backend": "torch",
+        "segment_fitting": {
+            "min_count": 3
+        },
+        "use_segment_propagation": true,
+        "use_params_propagation": true,
+        "propagation": {
+            "k_neighbors": 4,
+            "ab_iters": 8
+        },
+        "bilateral_filter": {
+            "iterations": 5,
+            "spatial_sigma": 1.0,
+            "color_sigma": 0.05,
+            "kernel_size": 11,
+            "use_anchor": true
+        },
+        "use_dadp": false,
+        "dadp_variant": "torch_taylor",
+        "dadp": {
+            "iterations": 1,
+            "seed_energy": -10.0
+        }
+    }
+}

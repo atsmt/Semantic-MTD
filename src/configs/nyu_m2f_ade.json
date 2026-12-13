@@ -1,0 +1,17 @@
+{
+    "_base": "nyu_base.json",
+    "_comment": "L1: Mask2Former panoptic (ADE20K)",
+    "algorithm": {
+        "segmentation": {
+            "method": "mask2former",
+            "mask2former": {
+                "model_id": "facebook/mask2former-swin-large-ade-panoptic",
+                "threshold": 0.5,
+                "overlap_mask_area_threshold": 0.8,
+                "min_area": 200,
+                "split_components": true,
+                "cache_dir": "output/cache/panoptic/m2f_swinL_ade"
+            }
+        }
+    }
+}

@@ -51,7 +51,7 @@ from utils.paths import resolve_checkpoint, resolve_from_root, setup_dav2_import
 setup_dav2_import()
 
 from core.bilateral import RecursiveBilateralFilter
-from core.superpixels import compute_superpixels
+from core.superpixels import compute_segments
 from core.dadp import run_dadp
 from core.metrics import calculate_depth_error, print_metrics
 from core.segment import (
@@ -108,8 +108,16 @@ def process_one(
     rbf:          RecursiveBilateralFilter,
     device:       str,
     input_size:   int = 518,
-) -> np.ndarray:
+    *,
+    depth_rel:    np.ndarray = None,
+    segments:     np.ndarray = None,
+):
     """Run the full depth-completion pipeline on a single frame.
+
+    Optional precomputed inputs (used by ``run_eval.py`` so that every segment-set
+    variant sees bit-identical relative depth):
+        depth_rel  raw Depth-Anything output (normalised here); inferred if None.
+        segments   (H, W) contiguous label map; computed from config if None.
 
     Reads all behaviour switches from *cfg_alg*:
         segment_backend          "torch" | "numpy"
@@ -131,13 +139,18 @@ def process_one(
     # ------------------------------------------------------------------
     # 1. Monocular relative-depth inference
     # ------------------------------------------------------------------
-    depth_rel = model.infer_image(rgb, input_size=input_size)
+    if depth_rel is None:
+        depth_rel = model.infer_image(rgb, input_size=input_size)
     depth_rel = (depth_rel - depth_rel.min()) / (depth_rel.max() - depth_rel.min() + 1e-8)
 
     # ------------------------------------------------------------------
-    # 2. Superpixel segmentation  [switch: segmentation.method]
+    # 2. Segmentation  [switch: segmentation.method]
     # ------------------------------------------------------------------
-    segment_np = compute_superpixels(rgb, seg_c)
+    if segments is None:
+        segments = compute_segments(
+            rgb, seg_c, depth_rel=depth_rel
+        )
+    segment_np = segments
 
     # ------------------------------------------------------------------
     # 3. Per-segment affine fitting  [switch: segment_backend]
@@ -316,7 +329,8 @@ def process_one(
     else:
         result = T2.cpu().float().numpy()
 
-    return np.clip(result, MIN_D, MAX_D)
+    result = np.clip(result, MIN_D, MAX_D)
+    return result
 
 
 # ---------------------------------------------------------------------------

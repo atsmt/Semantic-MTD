@@ -1,0 +1,12 @@
+{
+    "_base": "nyu_base.json",
+    "_comment": "L1-oracle: NYUv2 GT panoptic labels as segments",
+    "algorithm": {
+        "segmentation": {
+            "method": "label_map",
+            "label_map": {
+                "min_area": 200
+            }
+        }
+    }
+}

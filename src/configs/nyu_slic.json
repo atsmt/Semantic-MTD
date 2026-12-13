@@ -1,0 +1,13 @@
+{
+    "_base": "nyu_base.json",
+    "_comment": "B2: SLIC superpixels (scikit-image)",
+    "algorithm": {
+        "segmentation": {
+            "method": "slic",
+            "slic": {
+                "num_components": 300,
+                "compactness": 10
+            }
+        }
+    }
+}

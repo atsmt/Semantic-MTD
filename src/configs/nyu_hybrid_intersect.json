@@ -1,0 +1,29 @@
+{
+    "_base": "nyu_base.json",
+    "_comment": "L2: Mask2Former ∩ Felzenszwalb",
+    "algorithm": {
+        "segmentation": {
+            "method": "semantic_hybrid",
+            "mask2former": {
+                "model_id": "facebook/mask2former-swin-large-ade-panoptic",
+                "threshold": 0.5,
+                "overlap_mask_area_threshold": 0.8,
+                "min_area": 200,
+                "split_components": true,
+                "cache_dir": "output/cache/panoptic/m2f_swinL_ade"
+            },
+            "semantic_hybrid": {
+                "mode": "intersect",
+                "min_area": 100,
+                "superpixel": {
+                    "method": "felzenszwalb",
+                    "felzenszwalb": {
+                        "scale": 300,
+                        "sigma": 0.5,
+                        "min_size": 200
+                    }
+                }
+            }
+        }
+    }
+}
